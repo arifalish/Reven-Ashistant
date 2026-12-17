@@ -1,0 +1,64 @@
+name: Ultron Free Gateway Setup
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  setup-ultron:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Clone OpenUltron
+        run: |
+          git clone https://github.com/codeWithNitish01/OpenUltron.git ultron-app
+
+      - name: Set up Python 3.12 & uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Ultron Python & Frontend Dependencies
+        working-directory: ultron-app
+        run: |
+          uv sync --locked --extra desktop --extra voice --extra ultron-desktop --extra browser
+          cd frontend && npm ci
+
+      - name: Install & Start OmniRoute Free Gateway
+        env:
+          OMNIROUTE_SERVER_HOST: "127.0.0.1"
+        run: |
+          npm install -g omniroute
+          nohup omniroute --no-open > omniroute.log 2>&1 &
+          sleep 3
+
+      - name: Configure Ultron for Free Gateway (ultron-free)
+        working-directory: ultron-app
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          mkdir -p ~/.openjarvis
+          cat <<EOF > ~/.openjarvis/cloud-keys.env
+          NVIDIA_API_KEY=${NVIDIA_API_KEY}
+          OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+          OMNIROUTE_LOCAL_FALLBACK=qwen3.5:2b
+          EOF
+          uv run ultron init --engine ollama --no-download --no-analytics --force
+          sed -i 's/default_model = .*/default_model = "ultron-free"/' ~/.openjarvis/config.toml || true
+
+      - name: Verify Installation & Loopback API
+        working-directory: ultron-app
+        run: |
+          uv run ultron doctor
+          nohup uv run ultron serve --host 127.0.0.1 --port 8000 > ultron.log 2>&1 &
+          sleep 3
+          curl -fsS http://127.0.0.1:8000/health
