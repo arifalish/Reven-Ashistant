@@ -16,10 +16,10 @@ jobs:
         run: |
           git clone https://github.com/codeWithNitish01/OpenUltron.git ultron-app
 
-      - name: Set up Python 3.12 & uv
+      - name: Set up Python 3.11 & uv
         uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.12"
+          python-version: "3.11"
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
