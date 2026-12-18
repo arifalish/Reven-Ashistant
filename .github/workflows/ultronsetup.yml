@@ -21,10 +21,11 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Set up Node.js 20
+      - name: Set up Node.js 20.0
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "20.0"
+run.npm Install-gnpm
 
       - name: Install Ultron Python & Frontend Dependencies
         working-directory: ultron-app
